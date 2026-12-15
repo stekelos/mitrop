@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Χαρτζιλίκι">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4f46e5">
+<title>Χαρτζιλίκι και έξοδα κόρης</title>
+<style>
+:root{
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --pri:#4f46e5;--pri2:#7c3aed;--up:#e11d48;--down:#059669;--chip:#eef2ff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1020;--card:#151b30;--text:#e8ecf8;--muted:#94a3b8;--line:#263050;--chip:#1e2547;--up:#fb7185;--down:#34d399}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;
+  padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+header{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;
+  padding:calc(24px + env(safe-area-inset-top)) 18px 70px;border-radius:0 0 28px 28px}
+header h1{margin:0;font-size:1.3rem;font-weight:700}
+header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
+.hero{margin-top:-52px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;
+  box-shadow:0 4px 16px rgba(15,23,42,.08);border:1px solid var(--line)}
+.card h3{margin:0 0 10px;font-size:1.05rem}
+.big{font-size:2.2rem;font-weight:800;letter-spacing:-.5px}
+.sub{color:var(--muted);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--chip);border-radius:14px;padding:12px}
+.stat span{display:block;color:var(--muted);font-size:.78rem}
+.stat b{font-size:1.15rem}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form .full{grid-column:1/-1}
+input,select{width:100%;padding:13px;font-size:16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);appearance:none;-webkit-appearance:none}
+button{font-size:1rem;font-weight:600;border:none;border-radius:12px;padding:13px 16px;color:#fff;
+  background:linear-gradient(135deg,var(--pri),var(--pri2));cursor:pointer}
+button:active{transform:scale(.97)}
+button.sec{background:var(--chip);color:var(--text);border:1px solid var(--line)}
+button.big-btn{width:100%;padding:16px;font-size:1.05rem}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.pill{flex:1;min-width:110px}
+.trend{padding:12px;border-radius:14px;background:var(--chip);margin-bottom:10px;line-height:1.5;font-size:.95rem}
+.up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}
+canvas{width:100%;height:240px;display:block}
+.cat{margin-bottom:12px}
+.cat .top{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:5px}
+.track{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+.track div{height:100%;border-radius:99px}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:none}
+.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:var(--chip);flex:none}
+.item .mid{flex:1;min-width:0}
+.item .mid b{display:block}
+.item .mid small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:700}
+.x{background:none;color:var(--muted);padding:6px 10px;font-size:1.1rem;border:none}
+.warn{background:#fef3c7;color:#78350f;border-radius:14px;padding:12px;margin:14px 0;display:none;font-size:.9rem}
+.snap{display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--chip);
+  border-radius:12px;margin-top:8px;font-size:.9rem}
+.snap button{padding:8px 12px;font-size:.85rem}
+.empty{color:var(--muted);text-align:center;padding:14px}
+.filters{display:flex;gap:10px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>💶 Χαρτζιλίκι και έξοδα</h1>
+  <p>Αγγλικά, κολέγιο και ό,τι άλλο, όλα σε ένα μέρος</p>
+</div></header>
+
+<div class="wrap">
+  <div class="warn" id="warn"></div>
+
+  <div class="card hero">
+    <div class="filters">
+      <select id="year"></select>
+      <select id="month"></select>
+    </div>
+    <div class="sub">Σύνολο για την επιλογή</div>
+    <div class="big" id="total">0,00 €</div>
+    <div class="grid" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h3>➕ Νέο ποσό</h3>
+    <form id="f">
+      <input type="date" id="date" required>
+      <input type="number" id="amount" step="0.01" min="0" inputmode="decimal" placeholder="Ποσό €" required>
+      <select id="cat" class="full">
+        <option>Χαρτζιλίκι</option><option>Αγγλικά</option><option>Κολέγιο</option><option>Άλλο</option>
+      </select>
+      <input type="text" id="note" class="full" placeholder="Σημείωση (προαιρετικά)">
+      <button type="submit" class="full">Προσθήκη</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>📈 Μηνιαία εξέλιξη</h3>
+    <div class="trend" id="trend"></div>
+    <canvas id="chart"></canvas>
+    <div class="sub" style="margin-top:8px">Το ποσοστό πάνω από κάθε μπάρα είναι η μεταβολή από τον προηγούμενο μήνα. Ακολουθεί το φίλτρο έτους.</div>
+  </div>
+
+  <div class="card"><h3>🎯 Ανά κατηγορία</h3><div id="bars"></div></div>
+
+  <div class="card"><h3>🧾 Κινήσεις</h3><div id="list"></div></div>
+
+  <div class="card">
+    <h3>🔒 Ασφάλεια δεδομένων</h3>
+    <button class="big-btn" id="save">💾 Αποθήκευση στη συσκευή</button>
+    <div class="sub" style="margin:8px 0">Ανοίγει το μενού του iPhone. Διάλεξε «Αποθήκευση στα Αρχεία» και κάποιο φάκελο, ας πούμε στο iCloud Drive. Κρατάω επίσης μέσα στην εφαρμογή πάντα τα δύο τελευταία αντίγραφα.</div>
+    <div id="snaps"></div>
+    <div class="pills" style="margin-top:12px">
+      <button class="sec pill" id="imp">📂 Επαναφορά από αρχείο</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="sub" id="safe" style="margin-top:10px"></div>
+    <div class="sub" style="margin-top:8px">💡 Συμβουλή: στο Safari πάτα Κοινοποίηση και μετά «Προσθήκη στην οθόνη Αφετηρίας». Έτσι το iPhone δεν σβήνει τα δεδομένα όταν δεν την ανοίγεις για μέρες.</div>
+  </div>
+</div>
+
+<script>
+const KEY="xartzilikiData", LB="xartzilikiLastBackup";
+const CAT={"Χαρτζιλίκι":{i:"💵",c:"#4f46e5"},"Αγγλικά":{i:"🇬🇧",c:"#0ea5e9"},"Κολέγιο":{i:"🎓",c:"#10b981"},"Άλλο":{i:"✨",c:"#f59e0b"}};
+let data=JSON.parse(localStorage.getItem(KEY)||"[]");
+const $=id=>document.getElementById(id);
+const eur=n=>n.toLocaleString("el-GR",{style:"currency",currency:"EUR"});
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mNames=["Ιανουάριος","Φεβρουάριος","Μάρτιος","Απρίλιος","Μάιος","Ιούνιος","Ιούλιος","Αύγουστος","Σεπτέμβριος","Οκτώβριος","Νοέμβριος","Δεκέμβριος"];
+const mShort=["Ιαν","Φεβ","Μαρ","Απρ","Μάι","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"];
+$("date").valueAsDate=new Date();
+window._persisted=false;
+
+/* ---- IndexedDB ---- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("xartz",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej()})}
+async function kvSet(k,v){try{const db=await idb();return new Promise(r=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=r;t.onerror=r})}catch{}}
+async function kvGet(k){try{const db=await idb();return new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch{}}
+
+/* ---- Αποθήκευση ---- */
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(data));
+  kvSet("data",data);
+}
+
+/* ---- Αντίγραφα: πάντα τα δύο τελευταία ---- */
+async function makeSnapshot(){
+  const old=(await kvGet("snaps"))||[];
+  const snaps=[{t:Date.now(),data:JSON.parse(JSON.stringify(data))},...old].slice(0,2);
+  await kvSet("snaps",snaps);
+  localStorage.setItem(LB,Date.now());
+  renderSnaps();renderSafe();
+}
+$("save").onclick=()=>{
+  const name="xartzilikia-"+new Date().toISOString().slice(0,10)+".json";
+  const file=new File([JSON.stringify(data,null,2)],name,{type:"application/json"});
+  let shared=null;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    shared=navigator.share({files:[file],title:"Αντίγραφο χαρτζιλικιού"}).catch(()=>{});
+  }else{
+    const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();
+  }
+  makeSnapshot();
+};
+async function renderSnaps(){
+  const snaps=(await kvGet("snaps"))||[];
+  $("snaps").innerHTML=snaps.length?snaps.map((s,i)=>
+    `<div class="snap"><span>${i===0?"Τελευταίο":"Προηγούμενο"}: ${new Date(s.t).toLocaleString("el-GR")} (${s.data.length} κινήσεις)</span><button class="sec" onclick="restoreSnap(${i})">Επαναφορά</button></div>`).join(""):
+    `<div class="sub">Δεν υπάρχει ακόμα αντίγραφο.</div>`;
+}
+async function restoreSnap(i){
+  const snaps=(await kvGet("snaps"))||[];
+  if(snaps[i]&&confirm("Θα αντικατασταθούν τα τωρινά δεδομένα. Συνέχεια;")){data=snaps[i].data;save();render();}
+}
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d))throw 0;
+      if(confirm("Θα αντικατασταθούν τα τωρινά δεδομένα. Συνέχεια;")){data=d;save();render();}
+    }catch{alert("Μη έγκυρο αρχείο")}
+  };
+  r.readAsText(e.target.files[0]);
+};
+function renderSafe(){
+  const lb=+localStorage.getItem(LB)||0;
+  $("safe").textContent="Τελευταίο αντίγραφο: "+(lb?new Date(lb).toLocaleString("el-GR"):"ποτέ") ". Μόνιμη αποθήκευση browser: "+(window._persisted?"εγκρίθηκε ✔":"δεν εγκρίθηκε, γι' αυτό κράτα αντίγραφα.");
+  const w=$("warn");
+  if(data.length&&(!lb||Date.now()-lb>14*864e5)){
+    w.style.display="block";
+    w.textContent="⚠️ Έχουν περάσει πάνω από 14 μέρες χωρίς αντίγραφο. Πάτα «Αποθήκευση στη συσκευή» πιο κάτω.";
+  }else w.style.display="none";
+}
+
+/* ---- Φόρμα ---- */
+$("f").onsubmit=e=>{
+  e.preventDefault();
+  data.push({id:Date.now(),date:$("date").value,amount:parseFloat($("amount").value),cat:$("cat").value,note:$("note").value});
+  save();$("amount").value="";$("note").value="";render();
+};
+function del(id){
+  if(confirm("Διαγραφή αυτής της κίνησης;")){data=data.filter(d=>d.id!==id);save();render();}
+}
+
+/* ---- Φίλτρα ---- */
+function fillFilters(){
+  const ys=[...new Set(data.map(d=>d.date.slice(0,4)).concat(new Date().getFullYear().toString()))].sort().reverse();
+  const cy=$("year").value,cm=$("month").value;
+  $("year").innerHTML='<option value="">Όλα τα έτη</option>'+ys.map(y=>`<option>${y}</option>`).join("");
+  $("month").innerHTML='<option value="">Όλοι οι μήνες</option>'+mNames.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");
+  $("year").value=cy;$("month").value=cm;
+}
+
+/* ---- Διάγραμμα ---- */
+function monthlySeries(rows){
+  if(!rows.length)return[];
+  const sums={};rows.forEach(d=>{const k=d.date.slice(0,7);sums[k]=(sums[k]||0)+d.amount});
+  const keys=Object.keys(sums).sort();
+  let [y,m]=keys[0].split("-").map(Number);
+  const [ey,em]=keys[keys.length-1].split("-").map(Number);
+  const out=[];
+  while(y<ey||(y===ey&&m<=em)){
+    const k=y+"-"+String(m).padStart(2,"0");
+    out.push({k,v:sums[k]||0});
+    m++;if(m>12){m=1;y++}
+  }
+  return out;
+}
+const pct=(a,b)=>b===0?null:(a-b)/b*100;
+function drawChart(series){
+  const c=$("chart"),dpr=window.devicePixelRatio||1;
+  const w=c.clientWidth,h=c.clientHeight;
+  c.width=w*dpr;c.height=h*dpr;
+  const ctx=c.getContext("2d");ctx.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement);
+  const txt=cs.getPropertyValue("--text").trim(),mut=cs.getPropertyValue("--muted").trim();
+  const up=cs.getPropertyValue("--up").trim(),down=cs.getPropertyValue("--down").trim();
+  ctx.clearRect(0,0,w,h);
+  if(!series.length){ctx.fillStyle=mut;ctx.font="15px system-ui";ctx.textAlign="center";ctx.fillText("Δεν υπάρχουν δεδομένα ακόμα.",w/2,h/2);return;}
+  const mx=Math.max(...series.map(s=>s.v))||1;
+  const padT=36,padB=28,H=h-padT-padB,gap=w/series.length,bw=Math.min(52,gap*.66);
+  const grad=ctx.createLinearGradient(0,padT,0,padT+H);
+  grad.addColorStop(0,"#7c3aed");grad.addColorStop(1,"#4f46e5");
+  series.forEach((s,i)=>{
+    const bh=Math.max(2,s.v/mx*H),x=i*gap+(gap-bw)/2,y=padT+H-bh;
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,bw,bh,8):ctx.rect(x,y,bw,bh);ctx.fill();
+    ctx.textAlign="center";ctx.fillStyle=txt;ctx.font="600 11px system-ui";
+    ctx.fillText(Math.round(s.v)+"€",x+bw/2,y-16);
+    if(i>0){
+      const p=pct(s.v,series[i-1].v);
+      if(p!==null){
+        ctx.fillStyle=p>0?up:p<0?down:mut;ctx.font="700 11px system-ui";
+        ctx.fillText((p>0?"▲+":p<0?"▼":"")+p.toFixed(0)+"%",x+bw/2,y-4);
+      }
+    }
+    ctx.fillStyle=mut;ctx.font="11px system-ui";
+    const [yy,mm]=s.k.split("-");
+    ctx.fillText(mShort[+mm-1]+" "+yy.slice(2),x+bw/2,h-8);
+  });
+}
+function trendText(series){
+  if(series.length<2)return "Χρειάζονται δεδομένα από τουλάχιστον δύο μήνες για να φανεί τάση.";
+  const a=series[series.length-1],b=series[series.length-2];
+  const p=pct(a.v,b.v);
+  let t="Τελευταίος μήνας: ";
+  if(p===null)t+=a.v>0?"νέα δαπάνη μετά από μήνα χωρίς ποσά.":"καμία μεταβολή.";
+  else if(p>0)t+=`<span class="up">αύξηση ${p.toFixed(1)}%</span> από τον προηγούμενο.`;
+  else if(p<0)t+=`<span class="down">μείωση ${Math.abs(p).toFixed(1)}%</span> από τον προηγούμενο.`;
+  else t+="ίδιο ποσό με τον προηγούμενο.";
+  if(series.length>=6){
+    const l3=series.slice(-3).reduce((s,x)=>s+x.v,0),p3=series.slice(-6,-3).reduce((s,x)=>s+x.v,0);
+    const q=pct(l3,p3);
+    if(q!==null)t+=` Τελευταίοι 3 μήνες έναντι των προηγούμενων 3: <span class="${q>0?"up":"down"}">${q>0?"+":""}${q.toFixed(1)}%</span>.`;
+  }
+  const n=series.length,xm=(n-1)/2,ym=series.reduce((s,x)=>s+x.v,0)/n;
+  let num=0,den=0;series.forEach((s,i)=>{num+=(i-xm)*(s.v-ym);den+=(i-xm)**2});
+  const slope=den?num/den:0;
+  t+=" Γενική τάση: <b>"+(Math.abs(slope)<ym*0.02?"σταθερή":slope>0?"ανοδική 📈":"πτωτική 📉")+"</b>.";
+  return t;
+}
+
+/* ---- Σχεδίαση ---- */
+function render(){
+  fillFilters();
+  const y=$("year").value,m=$("month").value;
+  const byYear=data.filter(d=>!y||d.date.startsWith(y));
+  const rows=byYear.filter(d=>!m||d.date.slice(5,7)===m).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=rows.reduce((s,d)=>s+d.amount,0);
+  const nm=new Set(rows.map(d=>d.date.slice(0,7))).size||1;
+  const max=rows.reduce((a,d)=>d.amount>a?d.amount:a,0);
+  $("total").textContent=eur(total);
+  $("stats").innerHTML=
+    `<div class="stat"><span>Κινήσεις</span><b>${rows.length}</b></div>
+     <div class="stat"><span>Μέσος όρος/μήνα</span><b>${eur(total/nm)}</b></div>
+     <div class="stat"><span>Μεγαλύτερο ποσό</span><b>${eur(max)}</b></div>
+     <div class="stat"><span>Μέσο ποσό/κίνηση</span><b>${eur(rows.length?total/rows.length:0)}</b></div>`;
+
+  const series=monthlySeries(byYear);
+  $("trend").innerHTML=trendText(series);
+  drawChart(series);
+
+  const cats={};rows.forEach(d=>cats[d.cat]=(cats[d.cat]||0)+d.amount);
+  $("bars").innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
+    const p=total?v/total*100:0,k=CAT[c]||CAT["Άλλο"];
+    return `<div class="cat"><div class="top"><span>${k.i} ${c}</span><span><b>${eur(v)}</b> · ${Math.round(p)}%</span></div><div class="track"><div style="width:${p}%;background:${k.c}"></div></div></div>`;
+  }).join("")||'<div class="empty">Καμία κίνηση.</div>';
+
+  $("list").innerHTML=rows.map(d=>{
+    const k=CAT[d.cat]||CAT["Άλλο"];
+    return `<div class="item"><div class="ico">${k.i}</div><div class="mid"><b>${d.cat}</b><small>${d.date.split("-").reverse().join("/")}${d.note?" · "+esc(d.note):""}</small></div><div class="amt">${eur(d.amount)}</div><button class="x" onclick="del(${d.id})" aria-label="Διαγραφή">✕</button></div>`;
+  }).join("")||'<div class="empty">Δεν υπάρχουν κινήσεις ακόμα.</div>';
+  renderSafe();renderSnaps();
+}
+$("year").onchange=$("month").onchange=render;
+window.addEventListener("resize",()=>{clearTimeout(window._rt);window._rt=setTimeout(render,150)});
+
+/* ---- Εκκίνηση ---- */
+(async()=>{
+  try{window._persisted=navigator.storage&&navigator.storage.persist?await navigator.storage.persist():false}catch{}
+  if(!data.length){
+    const backup=await kvGet("data");
+    if(backup&&backup.length){data=backup;localStorage.setItem(KEY,JSON.stringify(data));}
+  }
+  render();
+})();
+</script>
+</body>
+</html>
